@@ -34,18 +34,42 @@ router.get('/', async (req, res) => {
 router.put('/:orderId', async (req, res) => {
   const { orderStatus, estimatedDelivery, paymentStatus, cancellationRequested } = req.body;
   const update = {};
-  if (orderStatus) {
-    update.orderStatus = orderStatus;
-    if (orderStatus === 'Shipped') update.shippedAt = new Date();
-    if (orderStatus === 'Out for Delivery') update.outForDeliveryAt = new Date();
-    if (orderStatus === 'Delivered') update.deliveredAt = new Date();
-  }
+if (orderStatus) {
+  update.orderStatus = orderStatus;
+  if (orderStatus === 'Order Placed') update.placedAt = new Date();
+  if (orderStatus === 'Packed / Processing') update.packedAt = new Date();
+  if (orderStatus === 'Shipped / Dispatched') update.shippedAt = new Date();
+  if (orderStatus === 'Out for Delivery') update.outForDeliveryAt = new Date();
+  if (orderStatus === 'Delivered') update.deliveredAt = new Date();
+}
   if (estimatedDelivery) update.estimatedDelivery = new Date(estimatedDelivery);
   if (paymentStatus) update.paymentStatus = paymentStatus;
   if (cancellationRequested !== undefined) update.cancellationRequested = cancellationRequested;
 
   const order = await Order.findByIdAndUpdate(req.params.orderId, update, { new: true });
   res.json({ success: true, order });
+});
+
+
+// routes/orderRoutes.js
+router.post("/:id/return-status", async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { returnStatus } = req.body;
+
+    const order = await Order.findByIdAndUpdate(
+      id,
+      { returnStatus },
+      { new: true }
+    );
+
+    if (!order) return res.status(404).json({ error: "Order not found" });
+
+    res.json({ order });
+  } catch (err) {
+    console.error("Error updating return status:", err);
+    res.status(500).json({ error: "Server error" });
+  }
 });
 
 

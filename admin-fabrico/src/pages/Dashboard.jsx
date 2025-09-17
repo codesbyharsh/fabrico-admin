@@ -167,9 +167,8 @@ export default function Dashboard() {
           )}
         {activeTab === 'dashboard' && (
           <div className="space-y-6">
-            <h2 className="text-2xl font-bold text-gray-800">Dashboard Overview</h2>
             
-            {/* Analytics Cards */}
+             {/* Analytics Cards */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <AnalyticsCard 
                 title="Total Products" 
@@ -178,13 +177,13 @@ export default function Dashboard() {
                 trend="up"
                 color="blue"
               />
-              <AnalyticsCard 
+              {/* <AnalyticsCard 
                 title="Out of Stock" 
                 value={stats.outOfStock} 
                 icon="⚠️" 
                 trend={stats.outOfStock > 0 ? "up" : "down"}
                 color="red"
-              />
+              /> */}
               <AnalyticsCard 
                 title="Categories" 
                 value={Object.keys(stats.categories).length} 
@@ -192,7 +191,7 @@ export default function Dashboard() {
                 trend="neutral"
                 color="green"
               />
-            </div>
+            </div> 
 
               <div className="bg-white rounded-xl shadow p-6">
       <h3 className="text-lg font-semibold mb-4">Pincode Management</h3>
@@ -225,10 +224,10 @@ export default function Dashboard() {
                   <span>Add Product</span>
                 </button>
 
-                <button className="p-4 bg-purple-50 rounded-lg hover:bg-purple-100 transition flex flex-col items-center">
+                {/* <button className="p-4 bg-purple-50 rounded-lg hover:bg-purple-100 transition flex flex-col items-center">
                   <span className="text-2xl mb-2">📦</span>
                   <span>Inventory</span>
-                </button>
+                </button> */}
                 <button 
                   onClick={() => setActiveTab('settings')}
                   className="p-4 bg-yellow-50 rounded-lg hover:bg-yellow-100 transition flex flex-col items-center"
