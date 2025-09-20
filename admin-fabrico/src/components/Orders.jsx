@@ -11,8 +11,9 @@ import {
   ChevronUpIcon,
 } from "@heroicons/react/outline";
 
-const API = "http://localhost:5000/api";
+const API = `${import.meta.env.VITE_API_URL}/api`;
 
+   
 const STATUS_OPTIONS = [
   "Order Placed",
   "Packed / Processing",

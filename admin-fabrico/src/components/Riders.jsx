@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
 
-const API = "http://localhost:5000/api/riders"; // adjust backend URL
+const API = `${import.meta.env.VITE_API_URL}/api/riders`; // adjust backend URL
+
 
 export default function Riders() {
   const [riders, setRiders] = useState([]);
