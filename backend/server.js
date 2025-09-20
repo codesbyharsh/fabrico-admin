@@ -8,6 +8,8 @@ import { v2 as cloudinary } from 'cloudinary';
 import pincodeRoutes from './routes/PincodeRoutes.js';
 import orderRoutes from './routes/orders.js'
 import User from './models/User.js';
+import riderRoutes from './routes/riderRoutes.js';
+
 // Load environment variables
 dotenv.config();
 
@@ -28,7 +30,7 @@ const app = express();
 app.use(cors({
   origin: 'http://localhost:5173', // Your Vite frontend URL
   credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'DELETE'],
+  methods: ['GET','POST','PUT','PATCH','DELETE','OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
 app.use(express.json());
@@ -50,6 +52,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/products', productRoutes);
 app.use('/api/pincodes', pincodeRoutes);
 app.use('/api/orders', orderRoutes);
+app.use("/api/riders", riderRoutes);
 
 cloudinary.config({
   cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
