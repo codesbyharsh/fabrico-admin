@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Eye, EyeOff } from 'react-feather';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
@@ -9,9 +9,14 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const navigate = useNavigate();
-  const { setAdmin }                = useAuth();
+  const { setAdmin } = useAuth();
 
- const handleLogin = async (e) => {
+  // ⭐ ADDED — Clear localStorage on page refresh
+  useEffect(() => {
+    localStorage.removeItem("adminSession");
+  }, []);
+
+  const handleLogin = async (e) => {
     e.preventDefault();
     setError('');
 
@@ -29,7 +34,11 @@ export default function Login() {
       if (!res.ok) throw new Error(data.error || 'Login failed');
 
       // ✅ mark as logged in
-   setAdmin(data.admin);
+      setAdmin(data.admin);
+
+      // ⭐ ADDED — store session for this tab only
+      localStorage.setItem("adminSession", JSON.stringify(data.admin));
+
       navigate('/dashboard');
     } catch (err) {
       setError(err.message);
@@ -37,8 +46,7 @@ export default function Login() {
     }
   };
 
-  
-   return (
+  return (
     <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
       <div className="w-full max-w-md bg-white p-8 rounded-lg shadow">
         <h1 className="text-2xl font-bold text-center mb-6">Admin Login</h1>

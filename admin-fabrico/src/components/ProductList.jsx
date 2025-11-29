@@ -1,8 +1,9 @@
+// src/components/ProductList.jsx
 import { useEffect, useState } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 
-export default function ProductList() {
+export default function ProductList({ onEdit }) {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
@@ -12,13 +13,13 @@ export default function ProductList() {
   const [categoryFilter, setCategoryFilter] = useState('');
   const [subCategoryFilter, setSubCategoryFilter] = useState('');
 
-    const subCategories = {
+  const subCategories = {
     Men: ['T-shirt', 'Pant', 'Shirt', 'Sport', 'Banyan', 'Hoodies', 'Tracks', 'Cargo'],
     Women: ['Saree', 'Punjabi', 'Dress', 'Lehnga', 'Kurti', 'T-shirt', 'Pant'],
     Kids: ['T-shirt', 'Pant']
   };
 
- const fetchProducts = async () => {
+  const fetchProducts = async () => {
     try {
       setLoading(true);
       const params = new URLSearchParams();
@@ -29,9 +30,9 @@ export default function ProductList() {
       const res = await axios.get(
         `${import.meta.env.VITE_API_URL}/api/products?${params.toString()}`
       );
-      
+
       setProducts(res.data);
-      
+
       const indices = {};
       res.data.forEach((product) => {
         indices[product._id] = 0;
@@ -112,8 +113,13 @@ export default function ProductList() {
     }
   };
 
+  // EDIT: call parent handler if provided, otherwise fallback to navigation
   const handleEdit = (product) => {
-    navigate('/product-form', { state: { product } });
+    if (typeof onEdit === 'function') {
+      onEdit(product); // <-- OPEN IN PLACE
+    } else {
+      navigate('/product-form', { state: { product } }); // fallback
+    }
   };
 
   const handleVariantSelect = (productId, index) => {
@@ -123,15 +129,24 @@ export default function ProductList() {
     }));
   };
 
- useEffect(() => {
+  useEffect(() => {
     fetchProducts();
   }, [searchTerm, categoryFilter, subCategoryFilter]);
+
+  // Listen for productSaved event to refresh list after add/update
+  useEffect(() => {
+    const handler = () => {
+      fetchProducts();
+    };
+    window.addEventListener('productSaved', handler);
+    return () => window.removeEventListener('productSaved', handler);
+  }, []);
 
   // Reset subcategory filter when category changes
   useEffect(() => {
     setSubCategoryFilter('');
   }, [categoryFilter]);
-  
+
   return (
     <div className="mt-6 space-y-6">
       {/* Loading Indicator */}
@@ -141,7 +156,7 @@ export default function ProductList() {
         </div>
       )}
 
- {/* Filter Section */}
+      {/* Filter Section */}
       <div className="bg-white p-4 rounded-lg shadow flex flex-col md:flex-row gap-4 items-center">
         <div className="flex-1">
           <input
@@ -152,7 +167,7 @@ export default function ProductList() {
             className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
           />
         </div>
-        
+
         <div className="flex gap-2 flex-wrap">
           <select
             value={categoryFilter}
@@ -164,7 +179,7 @@ export default function ProductList() {
               <option key={category} value={category}>{category}</option>
             ))}
           </select>
-          
+
           <select
             value={subCategoryFilter}
             onChange={(e) => setSubCategoryFilter(e.target.value)}
@@ -176,7 +191,7 @@ export default function ProductList() {
               <option key={subCat} value={subCat}>{subCat}</option>
             ))}
           </select>
-          
+
           <button
             onClick={() => {
               setSearchTerm('');
@@ -218,108 +233,104 @@ export default function ProductList() {
         </div>
       )}
 
+      {/* Product List */}
+      {products.length > 0 && (
+        <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {products.map((product) => (
+            <div
+              key={product._id}
+              className="bg-white shadow rounded-lg overflow-hidden flex flex-col"
+            >
+              {/* Image area (fixed height) */}
+              {product.variants[selectedVariantIndices[product._id] || 0]?.images?.[0] ? (
+                <div className="w-full h-44 flex items-center justify-center bg-white p-4">
+                  <img
+                    src={product.variants[selectedVariantIndices[product._id] || 0]?.images[0]}
+                    alt={product.name}
+                    className="max-h-full object-contain"
+                  />
+                </div>
+              ) : (
+                <div className="w-full h-44 bg-gray-100 flex items-center justify-center">
+                  <span className="text-gray-400">No image</span>
+                </div>
+              )}
 
-    
+              {/* Product Info — flexible body with its own scrollbar if content grows */}
+              <div className="p-4 flex-1 min-h-0 overflow-auto">
+                <div className="space-y-2">
+                  <h3 className="text-lg font-semibold truncate">{product.name}</h3>
+                  <p className="text-gray-600">₹{product.price}</p>
 
-        {/* Product List */}
-{products.length > 0 && (
-  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-    {products.map((product) => (
-      <div
-        key={product._id}
-        className="bg-white shadow rounded-lg overflow-hidden flex flex-col h-[420px]"
-      >
-        {/* Product Image */}
-        {product.variants[selectedVariantIndices[product._id] || 0]?.images[0] ? (
-          <img
-            src={product.variants[selectedVariantIndices[product._id] || 0]?.images[0]}
-            alt={product.name}
-            className="w-full h-[180px] object-contain"
-          />
-        ) : (
-          <div className="w-full h-[180px] bg-gray-100 flex items-center justify-center">
-            <span className="text-gray-400">No image</span>
-          </div>
-        )}
-
-        {/* Product Info */}
-        <div className="p-4 flex-1 flex flex-col justify-between">
-          <div className="space-y-1">
-            <h3 className="text-lg font-semibold">{product.name}</h3>
-            <p className="text-gray-600">₹{product.price}</p>
-
-            {/* COD Badge */}
-            <div className="flex items-center gap-2">
-              <span
-                className={`text-xs px-2 py-1 rounded-full ${
-                  product.codAvailable
-                    ? 'bg-green-100 text-green-800'
-                    : 'bg-red-100 text-red-800'
-                }`}
-              >
-                {product.codAvailable ? 'COD Available' : 'COD Not Available'}
-              </span>
-            </div>
-
-            <p className="text-gray-500 text-sm">
-              Category: {product.category} | Sub: {product.subCategory}
-            </p>
-
-            {/* Color Variants */}
-            <div className="mt-2">
-              <p className="text-xs font-medium">Colors:</p>
-              <div className="flex flex-wrap gap-1 mt-1">
-                {product.variants.map((variant, i) => (
-                  <div key={i} className="flex items-center">
-                    <button
-                      onClick={() => handleVariantSelect(product._id, i)}
-                      className={`flex items-center p-1 rounded ${
-                        (selectedVariantIndices[product._id] || 0) === i
-                          ? 'bg-gray-200'
-                          : ''
+                  {/* COD Badge */}
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`text-xs px-2 py-1 rounded-full ${
+                        product.codAvailable
+                          ? 'bg-green-100 text-green-800'
+                          : 'bg-red-100 text-red-800'
                       }`}
                     >
-                      <span
-                        className="w-3 h-3 rounded-full border"
-                        style={{ backgroundColor: variant.color.toLowerCase() }}
-                      />
-                      <span className="ml-1 text-xs">{variant.color}</span>
-                    </button>
-                    <button
-                      onClick={() => deleteVariant(product._id, i)}
-                      className="ml-1 text-red-500 hover:text-red-700 text-xs"
-                      disabled={deletingId === product._id}
-                    >
-                      ×
-                    </button>
+                      {product.codAvailable ? 'COD Available' : 'COD Not Available'}
+                    </span>
                   </div>
-                ))}
+
+                  <p className="text-gray-500 text-sm">
+                    Category: <span className="font-medium">{product.category}</span>
+                    <span className="ml-2">Sub: <span className="font-medium">{product.subCategory}</span></span>
+                  </p>
+
+                  {/* Color Variants */}
+                  <div className="mt-2">
+                    <p className="text-xs font-medium">Colors:</p>
+                    <div className="flex flex-wrap gap-1 mt-1">
+                      {product.variants.map((variant, i) => (
+                        <div key={i} className="flex items-center">
+                          <button
+                            onClick={() => handleVariantSelect(product._id, i)}
+                            className={`flex items-center p-1 rounded ${ (selectedVariantIndices[product._id] || 0) === i ? 'bg-gray-200' : '' }`}
+                          >
+                            <span
+                              className="w-3 h-3 rounded-full border"
+                              style={{ backgroundColor: (variant.color || '').toLowerCase() }}
+                            />
+                            <span className="ml-1 text-xs max-w-[5rem] truncate">{variant.color}</span>
+                          </button>
+                          <button
+                            onClick={() => deleteVariant(product._id, i)}
+                            className="ml-1 text-red-500 hover:text-red-700 text-xs"
+                            disabled={deletingId === product._id}
+                            title="Delete variant"
+                          >
+                            ×
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Action Buttons */}
+                <div className="flex gap-2 mt-4">
+                  <button
+                    onClick={() => handleEdit(product)}
+                    className="bg-blue-600 text-white px-3 py-1 rounded text-sm hover:bg-blue-700 flex-1"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    onClick={() => deleteProduct(product._id)}
+                    className="bg-red-600 text-white px-3 py-1 rounded text-sm hover:bg-red-700 flex-1"
+                    disabled={deletingId === product._id}
+                  >
+                    {deletingId === product._id ? 'Deleting...' : 'Delete'}
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
-
-          {/* Action Buttons */}
-          <div className="flex gap-2 mt-4">
-            <button
-              onClick={() => handleEdit(product)}
-              className="bg-blue-600 text-white px-3 py-1 rounded text-sm hover:bg-blue-700 flex-1"
-            >
-              Edit
-            </button>
-            <button
-              onClick={() => deleteProduct(product._id)}
-              className="bg-red-600 text-white px-3 py-1 rounded text-sm hover:bg-red-700 flex-1"
-              disabled={deletingId === product._id}
-            >
-              {deletingId === product._id ? 'Deleting...' : 'Delete'}
-            </button>
-          </div>
+          ))}
         </div>
-      </div>
-    ))}
-  </div>
-)}
-
+      )}
     </div>
   );
 }

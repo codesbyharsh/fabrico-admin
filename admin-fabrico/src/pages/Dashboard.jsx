@@ -1,3 +1,4 @@
+// src/pages/Dashboard.jsx
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { useState, useEffect } from "react";
@@ -10,7 +11,6 @@ import PincodeList from "../components/PincodeList";
 import Orders from "../components/Orders";
 import Riders from "../components/Riders";
 
-
 export default function Dashboard() {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("products");
@@ -22,13 +22,15 @@ export default function Dashboard() {
   });
   const [pincodes, setPincodes] = useState([]);
 
-  // Rider management state
-const [riders, setRiders] = useState([]);
-const [username, setUsername] = useState("");
-const [password, setPassword] = useState("");
-const [name, setName] = useState("");
-const [editingRiderId, setEditingRiderId] = useState(null);
+  // NEW: selected product for editing in-place
+  const [selectedProduct, setSelectedProduct] = useState(null);
 
+  // Rider management state
+  const [riders, setRiders] = useState([]);
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [name, setName] = useState("");
+  const [editingRiderId, setEditingRiderId] = useState(null);
 
   useEffect(() => {
     if (activeTab === "dashboard") {
@@ -41,65 +43,63 @@ const [editingRiderId, setEditingRiderId] = useState(null);
 
   useEffect(() => {
     fetchDashboardStats();
-     fetchRiders();
+    fetchRiders();
   }, []);
 
   const fetchRiders = async () => {
-  try {
-    const res = await axios.get(`${import.meta.env.VITE_API_URL}/api/riders`);
-    setRiders(res.data);
-  } catch (err) {
-    console.error(err);
-  }
-};
-
-const handleAddRider = async (e) => {
-  e.preventDefault();
-  try {
-    if (editingRiderId) {
-      // Edit existing rider
-      const res = await axios.put(`${import.meta.env.VITE_API_URL}/api/riders/${editingRiderId}`, {
-        username,
-        password,
-        name,
-      });
-      setRiders(prev => prev.map(r => (r._id === editingRiderId ? res.data : r)));
-      setEditingRiderId(null); // Reset editing state
-    } else {
-      // Add new rider
-      const res = await axios.post(`${import.meta.env.VITE_API_URL}/api/riders`, {
-        username,
-        password,
-        name,
-      });
-      setRiders(prev => [...prev, res.data]);
+    try {
+      const res = await axios.get(`${import.meta.env.VITE_API_URL}/api/riders`);
+      setRiders(res.data);
+    } catch (err) {
+      console.error(err);
     }
+  };
 
-    // Reset fields after add or edit
-    setUsername("");
-    setPassword("");
-    setName("");
-  } catch (err) {
-    console.error(err);
-  }
-};
+  const handleAddRider = async (e) => {
+    e.preventDefault();
+    try {
+      if (editingRiderId) {
+        // Edit existing rider
+        const res = await axios.put(`${import.meta.env.VITE_API_URL}/api/riders/${editingRiderId}`, {
+          username,
+          password,
+          name,
+        });
+        setRiders(prev => prev.map(r => (r._id === editingRiderId ? res.data : r)));
+        setEditingRiderId(null); // Reset editing state
+      } else {
+        // Add new rider
+        const res = await axios.post(`${import.meta.env.VITE_API_URL}/api/riders`, {
+          username,
+          password,
+          name,
+        });
+        setRiders(prev => [...prev, res.data]);
+      }
 
+      // Reset fields after add or edit
+      setUsername("");
+      setPassword("");
+      setName("");
+    } catch (err) {
+      console.error(err);
+    }
+  };
 
-const handleDeleteRider = async (id) => {
-  try {
-    await axios.delete(`${import.meta.env.VITE_API_URL}/api/riders/${id}`);
-    setRiders(prev => prev.filter(r => r._id !== id));
-  } catch (err) {
-    console.error(err);
-  }
-};
+  const handleDeleteRider = async (id) => {
+    try {
+      await axios.delete(`${import.meta.env.VITE_API_URL}/api/riders/${id}`);
+      setRiders(prev => prev.filter(r => r._id !== id));
+    } catch (err) {
+      console.error(err);
+    }
+  };
 
-const handleEditRider = (rider) => {
-  setEditingRiderId(rider._id);
-  setUsername(rider.username);
-  setPassword(rider.password); 
-};
-
+  const handleEditRider = (rider) => {
+    setEditingRiderId(rider._id);
+    setUsername(rider.username);
+    setPassword(rider.password);
+  };
 
   const fetchDashboardStats = async () => {
     try {
@@ -126,6 +126,22 @@ const handleEditRider = (rider) => {
     } catch (err) {
       console.error("Logout error:", err);
     }
+  };
+
+  // NEW: called when ProductList Edit button clicked
+  const handleEditProduct = (product) => {
+    setActiveTab("products"); // ensure we are on products tab
+    setSelectedProduct(product);
+    // scroll to form
+    setTimeout(() => {
+      const el = document.querySelector("#product-form");
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 80);
+  };
+
+  // NEW: called after save to clear selectedProduct (passed to ProductForm)
+  const handleProductSaved = () => {
+    setSelectedProduct(null);
   };
 
   return (
@@ -254,15 +270,12 @@ const handleEditRider = (rider) => {
       )}
 
       {/* ====== Main Content ====== */}
-      <main className="flex-1 md:ml-64 p-4 md:p-6 mt-14 md:mt-0">
+<main className="flex-1 md:ml-64 p-4 md:p-6 mt-14 md:mt-0 h-screen overflow-y-auto">
         {activeTab === "orders" && (
           <div className="bg-white rounded-xl shadow p-6">
             <Orders />
           </div>
         )}
-
- 
-
 
         {/* Pincode Management */}
         {activeTab === "pincodes" && (
@@ -287,91 +300,100 @@ const handleEditRider = (rider) => {
         )}
 
         {/* Dashboard */}
-        {activeTab === "dashboard" && (
-          <div className="space-y-6">
-            {/* Analytics Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 ">
-              <AnalyticsCard
-                title="Total Products"
-                value={stats.totalProducts}
-                icon="📦"
-                trend="up"
-                color="blue"
-              />
-              <AnalyticsCard
-                title="Categories"
-                value={Object.keys(stats.categories).length}
-                icon="🏷️"
-                trend="neutral"
-                color="green"
-              />
-            </div>
+{/* Dashboard — Option 3 */}
+{activeTab === "dashboard" && (
+  <div className="space-y-6">
 
-          
-            {/* Pincode */}
-            <div className="bg-white rounded-xl shadow p-6">
-              <h3 className="text-lg font-semibold mb-4">Pincode Management</h3>
-              <PincodeForm
-                onSaved={() =>
-                  axios
-                    .get(`${import.meta.env.VITE_API_URL}/api/pincodes`)
-                    .then((res) => setPincodes(res.data))
-                }
-              />
-              <div className="mt-6">
-                <PincodeList
-                  pincodes={pincodes}
-                  onDeleted={(id) => setPincodes((p) => p.filter((x) => x._id !== id))}
-                />
+    {/* Analytics Cards */}
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+      <AnalyticsCard
+        title="Total Products"
+        value={stats.totalProducts}
+        icon="📦"
+        trend="up"
+        color="blue"
+      />
+      <AnalyticsCard
+        title="Categories"
+        value={Object.keys(stats.categories).length}
+        icon="🏷️"
+        trend="neutral"
+        color="green"
+      />
+      <AnalyticsCard
+        title="Out of Stock"
+        value={stats.outOfStock}
+        icon="⚠️"
+        trend="down"
+        color="red"
+      />
+    </div>
+
+    {/* Split: Pincode left 60%, Recent right 40% */}
+    <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
+      {/* Pincode Management — left 3/5 */}
+      <div className="lg:col-span-3 bg-white rounded-xl shadow p-6">
+        <h3 className="text-lg font-semibold mb-4">Pincode Management</h3>
+        <PincodeForm
+          onSaved={() =>
+            axios
+              .get(`${import.meta.env.VITE_API_URL}/api/pincodes`)
+              .then((res) => setPincodes(res.data))
+          }
+        />
+        <div className="mt-6 max-h-96 overflow-y-auto">
+          <PincodeList
+            pincodes={pincodes}
+            onDeleted={(id) => setPincodes((p) => p.filter((x) => x._id !== id))}
+          />
+        </div>
+      </div>
+
+      {/* Recent Activity — right 2/5 */}
+      <div className="lg:col-span-2 bg-white rounded-xl shadow p-6">
+        <h3 className="text-lg font-semibold mb-4">Recent Activity</h3>
+        <div className="space-y-4 max-h-96 overflow-y-auto">
+          {stats.recentActivity?.length > 0 ? (
+            stats.recentActivity.map((activity, index) => (
+              <div
+                key={index}
+                className="flex items-start p-3 hover:bg-gray-50 rounded-lg transition"
+              >
+                <div className="bg-blue-100 p-2 rounded-full mr-3">
+                  <span className="text-blue-600">📝</span>
+                </div>
+                <div className="flex-1">
+                  <div className="flex justify-between">
+                    <p className="font-medium">{activity.name}</p>
+                    <span className="text-xs text-gray-500">
+                      {new Date(activity.updatedAt).toLocaleTimeString([], {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                    </span>
+                  </div>
+                  <div className="flex justify-between mt-1">
+                    <p className="text-sm text-gray-600">Colors: {activity.colors}</p>
+                    <p className="text-sm text-gray-600">Stock: {activity.stock}</p>
+                  </div>
+                  <p className="text-xs text-gray-500 mt-1">
+                    {new Date(activity.updatedAt).toLocaleDateString()}
+                  </p>
+                </div>
               </div>
-            </div>
+            ))
+          ) : (
+            <p className="text-gray-500 text-center py-4">No recent activity</p>
+          )}
+        </div>
+      </div>
+    </div>
 
-        
+  </div>
+)}
 
-            {/* Recent Activity */}
-            <div className="bg-white rounded-xl shadow p-6">
-              <h3 className="text-lg font-semibold mb-4">Recent Activity</h3>
-              <div className="space-y-4">
-                {stats.recentActivity?.length > 0 ? (
-                  stats.recentActivity.map((activity, index) => (
-                    <div
-                      key={index}
-                      className="flex items-start p-3 hover:bg-gray-50 rounded-lg transition"
-                    >
-                      <div className="bg-blue-100 p-2 rounded-full mr-3">
-                        <span className="text-blue-600">📝</span>
-                      </div>
-                      <div className="flex-1">
-                        <div className="flex justify-between">
-                          <p className="font-medium">{activity.name}</p>
-                          <span className="text-xs text-gray-500">
-                            {new Date(activity.updatedAt).toLocaleTimeString([], {
-                              hour: "2-digit",
-                              minute: "2-digit",
-                            })}
-                          </span>
-                        </div>
-                        <div className="flex justify-between mt-1">
-                          <p className="text-sm text-gray-600">
-                            Colors: {activity.colors}
-                          </p>
-                          <p className="text-sm text-gray-600">
-                            Stock: {activity.stock}
-                          </p>
-                        </div>
-                        <p className="text-xs text-gray-500 mt-1">
-                          {new Date(activity.updatedAt).toLocaleDateString()}
-                        </p>
-                      </div>
-                    </div>
-                  ))
-                ) : (
-                  <p className="text-gray-500 text-center py-4">No recent activity</p>
-                )}
-              </div>
-            </div>
-          </div>
-        )}
+
+
 
         {/* Products */}
         {activeTab === "products" && (
@@ -379,12 +401,14 @@ const handleEditRider = (rider) => {
             <div className="flex justify-between items-center">
               <h2 className="text-2xl font-bold text-gray-800">Product Management</h2>
               <button
-                onClick={() =>
-                  window.scrollTo({
-                    top: document.querySelector("#product-form").offsetTop,
-                    behavior: "smooth",
-                  })
-                }
+                onClick={() => {
+                  // clear selected product to add new
+                  setSelectedProduct(null);
+                  setTimeout(() => {
+                    const el = document.querySelector("#product-form");
+                    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+                  }, 80);
+                }}
                 className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition flex items-center"
               >
                 <svg
@@ -403,12 +427,26 @@ const handleEditRider = (rider) => {
                 Add Product
               </button>
             </div>
-            <div className="bg-white rounded-xl shadow p-6" id="product-form">
-              <ProductForm />
-            </div>
-            <div className="bg-white rounded-xl shadow p-6">
-              <h3 className="text-xl font-semibold mb-4">All Products</h3>
-              <ProductList />
+
+            {/* NEW: responsive two-column layout on large screens */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {/* Form column — fixed max height + independent scrollbar */}
+              <div
+                className="bg-white rounded-xl shadow p-6"
+                id="product-form"
+                style={{ maxHeight: 'calc(100vh - 6.5rem)', overflow: 'auto' }}
+              >
+                <ProductForm selectedProduct={selectedProduct} onSaved={handleProductSaved} />
+              </div>
+
+              {/* List column — fixed max height + independent scrollbar */}
+              <div
+                className="bg-white rounded-xl shadow p-6"
+                style={{ maxHeight: 'calc(100vh - 6.5rem)', overflow: 'auto' }}
+              >
+                <h3 className="text-xl font-semibold mb-4">All Products</h3>
+                <ProductList onEdit={handleEditProduct} />
+              </div>
             </div>
           </div>
         )}
@@ -419,8 +457,6 @@ const handleEditRider = (rider) => {
             <div className="bg-white rounded-xl shadow p-6">
               <UpdateCredentials />
             </div>
-           
-            
           </div>
         )}
       </main>
