@@ -9,6 +9,8 @@ import pincodeRoutes from './routes/PincodeRoutes.js';
 import orderRoutes from './routes/orders.js'
 import User from './models/User.js';
 import riderRoutes from './routes/riderRoutes.js';
+import Admin from './models/Admin.js';
+import reviewRoutes from './routes/reviewRoutes.js';
 
 // Load environment variables
 dotenv.config();
@@ -18,15 +20,14 @@ const app = express();
 //creating admin
 // const createAdmin = async () => {
 //   await Admin.create({
-//     email: 'admin@fabrico.com',
-//     password: 'Harsh123',
+//     email: 'palkaronkar65@gmail.com',
+//     password: 'Harsh@8646',
 //     isVerified: true
 //   });
 //   console.log('Admin user created');
 // };
 // createAdmin();
-// Middleware
-// app.use(cors());
+
 app.use(cors({
   origin: '*', // Your Vite frontend URL
   credentials: true,
@@ -53,6 +54,7 @@ app.use('/api/products', productRoutes);
 app.use('/api/pincodes', pincodeRoutes);
 app.use('/api/orders', orderRoutes);
 app.use("/api/riders", riderRoutes);
+app.use('/api/reviews', reviewRoutes);
 
 cloudinary.config({
   cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
