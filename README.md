@@ -2,6 +2,11 @@
 
 The back office for [Fabrico](https://github.com/codesbyharsh/fabrico-client), a full-stack e-commerce platform on MongoDB, Express, React and Node.js (Jul 2025 – Sep 2025). This repository holds the **admin panel** and the **API it uses**; the customer storefront is in [fabrico-client](https://github.com/codesbyharsh/fabrico-client). Both share one database, so a product added here appears in the store straight away.
 
+<p align="center">
+  <a href="https://fabrico-client.vercel.app/"><img src="https://img.shields.io/badge/Live%20store-fabrico--client.vercel.app-1F4E79?style=for-the-badge&logo=vercel&logoColor=white" alt="Live store" /></a>
+  <a href="https://github.com/codesbyharsh/fabrico-client"><img src="https://img.shields.io/badge/Storefront%20%2B%20API-fabrico--client-181717?style=for-the-badge&logo=github&logoColor=white" alt="Storefront repo" /></a>
+</p>
+
 ---
 
 ## What it does
